@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """
-Pruebas cocotb del banco de registros sobre SRAM 1RW1R (src/femto_regfile_sram.v +
-modelo de la macro sky130_sram_32x32_1rw1r). Comprueba datos, direcciones (grupos
-0-15 / 16-31), independencia entre registros y el protocolo de latencia del núcleo:
+Pruebas cocotb del banco de registros en flip-flops (src/femto_regfile.v). Comprueba
+datos, direcciones (grupos 0-15 / 16-31), independencia entre registros y el protocolo de
+latencia del núcleo:
 
-    ciclo N   : rd_en=1, rd_addr1 = A, rd_addr2 = B   (la macro muestrea A y B en el
+    ciclo N   : rd_en=1, rd_addr1 = A, rd_addr2 = B   (el banco registra A y B en el
                                                         flanco que cierra N)
     ciclo N+1 : rd_en=0                               (en el flanco que cierra N+1 se
                                                         capturan rd_data1 y rd_data2)
@@ -38,18 +38,18 @@ async def rf_write(dut, addr, data):
     dut.wr_en.value = 1
     dut.wr_addr.value = addr
     dut.wr_data.value = data
-    await FallingEdge(dut.clk)      # el flanco de subida intermedio muestrea la escritura
+    await FallingEdge(dut.clk)      # el flanco de subida intermedio escribe el registro
     dut.wr_en.value = 0
 
 
 async def rf_read2(dut, a, b):
-    """Lee a (puerto 1 -> rd_data1) y b (puerto 0 -> rd_data2) a la vez, como el núcleo."""
+    """Lee a (-> rd_data1) y b (-> rd_data2) a la vez, como el núcleo."""
     await FallingEdge(dut.clk)
     dut.wr_en.value = 0
     dut.rd_en.value = 1
     dut.rd_addr1.value = a
     dut.rd_addr2.value = b
-    await FallingEdge(dut.clk)      # el flanco de subida intermedio muestrea las direcciones
+    await FallingEdge(dut.clk)      # el flanco de subida intermedio registra las direcciones
     dut.rd_en.value = 0
     await RisingEdge(dut.clk)       # captura (READ_REGS)
     return dut.rd_data1.value, dut.rd_data2.value
@@ -114,11 +114,16 @@ async def test_overwrite(dut):
 
 
 @cocotb.test()
-async def test_data_valid_only_in_capture_cycle(dut):
-    """Documenta la latencia: fuera del ciclo de captura la salida de la macro no es valida (X)."""
+async def test_data_held_without_new_read(dut):
+    """Sin rd_en el banco ignora rd_addr1/2 y mantiene el último dato leído (nunca X)."""
     await start(dut)
     await rf_write(dut, 3, 0xCAFEF00D)
-    await rf_read2(dut, 3, 3)
-    await Timer(3, unit="ns")       # > T_HOLD del modelo OpenRAM tras el flanco de subida
-    assert "x" in str(dut.rd_data1.value).lower() and "x" in str(dut.rd_data2.value).lower(), \
-        "las salidas deberian ser X sin lectura en curso"
+    await rf_write(dut, 4, 0x0BADBEEF)
+    await rf_read2(dut, 3, 4)
+    for a, b in ((7, 9), (4, 3), (31, 1)):       # direcciones distintas con rd_en=0
+        await FallingEdge(dut.clk)
+        dut.rd_addr1.value = a
+        dut.rd_addr2.value = b
+    await Timer(3, unit="ns")
+    assert (to_int(dut.rd_data1.value), to_int(dut.rd_data2.value)) == (0xCAFEF00D, 0x0BADBEEF), \
+        "el dato leido debe mantenerse hasta la siguiente lectura"

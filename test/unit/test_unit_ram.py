@@ -48,10 +48,12 @@ async def read(dut, sel, word):
 @cocotb.test()
 async def test_word_rw_both_rams(dut):
     await start(dut)
+    # sel=0 mini RAM: 16 palabras (word_addr[3:0]); sel=1 RAM de pila: 32 palabras
+    words = {0: (0, 1, 7, 15), 1: (0, 1, 15, 16, 31)}
     for sel in (0, 1):
-        for w in (0, 1, 15, 31):
+        for w in words[sel]:
             await write(dut, sel, w, 0xA5000000 | (sel << 16) | w)
-        for w in (0, 1, 15, 31):
+        for w in words[sel]:
             assert await read(dut, sel, w) == (0xA5000000 | (sel << 16) | w)
 
 

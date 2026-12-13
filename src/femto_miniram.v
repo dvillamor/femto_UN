@@ -27,7 +27,7 @@ module femto_miniram (
         .web0       (~wr),
         .wmask0     (wmask),
         .spare_wen0 (1'b0),
-        .addr0      (word_addr),
+        .addr0      (word_addr[3:0]),   // la macro tiene 16 palabras (num_words = 16)
         .din0       ({1'b0, wdata}),
         .dout0      (dout)
     );

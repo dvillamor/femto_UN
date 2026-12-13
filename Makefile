@@ -45,14 +45,14 @@ clean: fpga-clean
 # ---------------------------------------------------------------------------
 # Macros OpenRAM (todo dentro de podman, con la misma imagen que TT; sin nix):
 #   make ram-setup                  -> una vez: venv de OpenRAM + celdas SRAM sky130 (requiere git y make en el host)
-#   make ram                        -> las tres macros
-#   make ram ramreg                 -> banco de registros (1RW1R)
-#   make ram ramstack miniram       -> cualquier combinacion de ramreg|ramstack|miniram
+#   make ram                        -> las dos macros (ramstack y miniram)
+#   make ram miniram                -> solo una de ellas (ramstack|miniram)
+# El banco de registros ya NO es una macro: son flip-flops (src/femto_regfile.v).
 # Resultado: .v/.lef/.gds/.lib en open_ram/macros/ (el .v reemplaza al modelo de sustitucion).
 #
 # El submodulo openram/ NO se modifica: ram-setup lo copia a build/openram-src y es la copia
 # la que recibe las bibliotecas de celdas (sky130-install escribe dentro del arbol de OpenRAM).
-# ramreg/ramstack/miniram no son targets reales: `%: @:` se los traga, igual que en `make test <modulo>`.
+# ramstack/miniram no son targets reales: `%: @:` se los traga, igual que en `make test <modulo>`.
 # ---------------------------------------------------------------------------
 OPENRAM_DIR   ?= $(CURDIR)/openram
 OPENRAM_WORK  ?= $(CURDIR)/build/openram-src
@@ -60,9 +60,7 @@ OPENRAM_VENV  ?= $(CURDIR)/build/openram-venv
 OPENRAM_PDK   ?= $(CURDIR)/build/openram-pdk
 RAM_BUILD     ?= $(CURDIR)/build/openram
 RAM_MACROS    ?= $(CURDIR)/open_ram/macros
-RAM_ALL        = ramreg ramstack miniram
-RAM_CFG_ramreg   = sram_32x32_1rw1r_config.py
-RAM_OUT_ramreg   = sky130_sram_32x32_1rw1r
+RAM_ALL        = ramstack miniram
 RAM_CFG_ramstack = sram_stackram_config.py
 RAM_OUT_ramstack = sky130_sram_stack_32x32
 RAM_CFG_miniram  = sram_miniram_config.py
@@ -186,15 +184,15 @@ FPGA_DEFS    = -DFEMTO_MINI_STACK $(if $(filter 0 0x0 0x00000000,$(FW_OFFSET)),-
 # Fuentes comunes del wrapper
 FPGA_WRAP    = config/top_fpga.v config/flash_qe_init.v
 
-# RTL: el banco de registros usa la macro OpenRAM en ASIC; en FPGA se sustituye por un modelo
-# sintetizable con la misma interfaz (config/sky130_sram_32x32_1rw1r_fpga.v).
-FPGA_RAM_FPGA = config/sky130_sram_32x32_1rw1r_fpga.v config/sky130_sram_miniram_32x32_fpga.v \
-                config/sky130_sram_stack_32x32_fpga.v
-FPGA_SRC_RTL = src/femto.v src/femtorv32_quark.v src/femto_regfile_sram.v \
+# RTL: el banco de registros es de flip-flops (src/femto_regfile.v) y se sintetiza tal cual; la mini RAM
+# y la RAM de pila usan macros OpenRAM en ASIC y en FPGA se sustituyen por modelos sintetizables con la
+# misma interfaz (config/sky130_sram_miniram_32x32_fpga.v, config/sky130_sram_stack_32x32_fpga.v).
+FPGA_RAM_FPGA = config/sky130_sram_miniram_32x32_fpga.v config/sky130_sram_stack_32x32_fpga.v
+FPGA_SRC_RTL = src/femto.v src/femtorv32_quark.v src/femto_regfile.v \
                src/femto_miniram.v src/femto_stackram.v $(FPGA_RAM_FPGA) src/perip_uart.v src/uart.v \
                src/MappedSPIMultidrop.v $(FPGA_WRAP)
-# NETLIST: celdas sky130 (modelos funcionales generados de la propia netlist) + la macro de la
-# SRAM sustituida por el modelo FPGA (si la netlist la trae como caja negra).
+# NETLIST: celdas sky130 (modelos funcionales generados de la propia netlist) + las macros de RAM
+# sustituidas por el modelo FPGA (si la netlist las trae como caja negra).
 FPGA_SRC_GL  = $(NETLIST) config/sky130_cells_fpga.v \
                $(FPGA_RAM_FPGA) $(FPGA_WRAP)
 

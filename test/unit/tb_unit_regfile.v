@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// PRUEBAS UNITARIAS del banco de registros sobre SRAM 1RW1R (src/femto_regfile_sram.v + macro sky130_sram_32x32_1rw1r).
+// PRUEBAS UNITARIAS del banco de registros en flip-flops (src/femto_regfile.v).
 // Datos, grupos de direcciones 0-15 / 16-31, independencia entre registros y el protocolo de latencia del nucleo:
-//   ciclo N: rd_en=1, rd_addr1=A, rd_addr2=B (la macro muestrea en el flanco que cierra N); ciclo N+1: se capturan rd_data1/2.
+//   ciclo N: rd_en=1, rd_addr1=A, rd_addr2=B (el banco registra las direcciones en el flanco que cierra N); ciclo N+1: se capturan rd_data1/2.
 // Port de test_unit_regfile.py.   make unit_regfile
 `timescale 1ns/1ps
 `define LEVEL "unit_regfile"
@@ -12,8 +12,8 @@ module femto_TB;
 reg clk = 0; always #20 clk = ~clk;
 reg rd_en = 0, wr_en = 0; reg [4:0] rd_addr1 = 0, rd_addr2 = 0, wr_addr = 0; reg [31:0] wr_data = 0;
 wire [31:0] rd_data1, rd_data2;
-femto_regfile_sram uut (.clk(clk), .rd_en(rd_en), .rd_addr1(rd_addr1), .rd_data1(rd_data1), .rd_addr2(rd_addr2), .rd_data2(rd_data2),
-                        .wr_en(wr_en), .wr_addr(wr_addr), .wr_data(wr_data));
+femto_regfile uut (.clk(clk), .rd_en(rd_en), .rd_addr1(rd_addr1), .rd_data1(rd_data1), .rd_addr2(rd_addr2), .rd_data2(rd_data2),
+                   .wr_en(wr_en), .wr_addr(wr_addr), .wr_data(wr_data));
 reg [31:0] da, db; reg [31:0] ref_v [0:31]; integer a;
 
 task rf_write; input [4:0] ad; input [31:0] d; begin
@@ -43,10 +43,12 @@ task t_sweep; begin
     for (a = 1; a < 31; a = a + 1) begin rf_read2(a, a + 1); check_idx(a, da, ref_v[a], "x[a]"); check_idx(a + 1, db, ref_v[a + 1], "x[a+1]"); end
 end endtask
 task t_overwrite; begin rf_write(5, 32'h11111111); rf_write(5, 32'h22222222); rf_read2(5, 5); check_eq(da, 32'h22222222, "x5"); end endtask
-task t_valid_window; begin
-    rf_write(3, 32'hCAFEF00D); rf_read2(3, 3);
-    #3;                                   // > T_HOLD del modelo OpenRAM tras el flanco de subida
-    check((^rd_data1) === 1'bx && (^rd_data2) === 1'bx, "las salidas deberian ser X sin lectura en curso");
+task t_hold; begin
+    rf_write(3, 32'hCAFEF00D); rf_write(4, 32'h0BADBEEF); rf_read2(3, 4);
+    @(negedge clk); rd_addr1 = 7; rd_addr2 = 9;         // rd_en=0: se ignoran
+    @(negedge clk); rd_addr1 = 31; rd_addr2 = 1;
+    #3;
+    check_eq(rd_data1, 32'hCAFEF00D, "rd_data1 se mantiene"); check_eq(rd_data2, 32'h0BADBEEF, "rd_data2 se mantiene");
 end endtask
 
 task dispatch; input integer n;
@@ -56,7 +58,7 @@ task dispatch; input integer n;
         `T(3, "both_groups_and_last_register",    t_groups)
         `T(4, "full_sweep_no_aliasing",           t_sweep)
         `T(5, "overwrite",                        t_overwrite)
-        `T(6, "data_valid_only_in_capture_cycle", t_valid_window)
+        `T(6, "data_held_without_new_read",        t_hold)
     endcase
 endtask
 initial begin @(negedge clk); tb_main(6); end

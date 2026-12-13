@@ -23,12 +23,11 @@
 //  - Cada estado asigna todas las salidas combinacionales: no hay latches.
 //  - Interrupciones: una línea interrupt_request; CSRs mstatus (MIE), mtvec,
 //    mepc, mcause, cycle y cycleh; instrucciones CSRRW/S/C(I) y MRET.
-//  - Banco de registros en una macro OpenRAM sky130_sram_32x32_1rw1r (puerto 0
-//    lectura/escritura + puerto 1 solo lectura, palabras de 32 bits) vía
-//    femto_regfile_sram.v. rs1 (puerto 1) y rs2 (puerto 0) se leen A LA VEZ: las
-//    direcciones se presentan en WAIT_INSTR y los datos se capturan en READ_REGS.
-//    rd se escribe una sola vez, al terminar la instrucción. Cuesta 1 ciclo por
-//    instrucción respecto al banco de flip-flops.
+//  - Banco de registros de 32 x 32 bits en flip-flops (femto_regfile.v). rs1 y rs2
+//    se leen A LA VEZ: las direcciones se presentan en WAIT_INSTR y los datos se
+//    capturan en READ_REGS. rd se escribe una sola vez, al terminar la instrucción.
+//    Se conserva el protocolo de lectura de 1 ciclo del banco anterior (macro
+//    OpenRAM), por eso sigue existiendo el estado READ_REGS.
 /*******************************************************************/
 
 // Firmware generation flags for this processor
@@ -56,10 +55,9 @@ module FemtoRV32(
 
    // Estados de la máquina de estados (codificación one-hot)
    //
-   // El banco de registros es una SRAM OpenRAM 1RW1R con lectura síncrona: la
-   // dirección se muestrea en el flanco de subida que cierra WAIT_INSTR y el dato
-   // se captura en el flanco que cierra READ_REGS. Ambos operandos salen a la vez
-   // (rs1 por el puerto 1, rs2 por el puerto 0).
+   // El banco de registros (flip-flops) registra las direcciones en el flanco de
+   // subida que cierra WAIT_INSTR y el dato se captura en el flanco que cierra
+   // READ_REGS. Ambos operandos salen a la vez (rs1 y rs2).
    localparam FETCH_INSTR     = 5'b00001;
    localparam WAIT_INSTR      = 5'b00010;
    localparam READ_REGS       = 5'b00100;   // se capturan rs1 y rs2
@@ -115,9 +113,9 @@ module FemtoRV32(
    /***************************************************************************/
 
 
-   // 32 registros x 32 bits en UNA macro OpenRAM sky130_sram_32x32_1rw1r,
-   // envuelta en femto_regfile_sram.v. x0 no se escribe nunca y se lee como 0
-   // mediante rs1_zero / rs2_zero (no depende del contenido de la SRAM).
+   // 32 registros x 32 bits en flip-flops (femto_regfile.v). x0 no se escribe
+   // nunca y se lee como 0 mediante rs1_zero / rs2_zero (no depende del contenido
+   // del banco).
    reg [31:0] rs1_ram;
    reg [31:0] rs2_ram;
    reg rs1_zero;
@@ -125,11 +123,11 @@ module FemtoRV32(
    wire [31:0] rs1 = rs1_zero ? 32'd0 : rs1_ram;
    wire [31:0] rs2 = rs2_zero ? 32'd0 : rs2_ram;
 
-   wire [31:0] rf_rdata1;                      // rs1 (puerto 1 de la SRAM)
-   wire [31:0] rf_rdata2;                      // rs2 (puerto 0 de la SRAM)
+   wire [31:0] rf_rdata1;                      // rs1
+   wire [31:0] rf_rdata2;                      // rs2
 
    // Lectura: en el ciclo en que llega la instrucción (WAIT_INSTR y !mem_rbusy) se
-   // presentan las dos direcciones; la SRAM las muestrea en el flanco que captura instr.
+   // presentan las dos direcciones; el banco las registra en el flanco que captura instr.
    wire        rf_rd_en    = reset & (state == WAIT_INSTR) & ~mem_rbusy;
    wire [4:0]  rf_rd_addr1 = mem_rdata[19:15];
    wire [4:0]  rf_rd_addr2 = mem_rdata[24:20];
@@ -137,10 +135,10 @@ module FemtoRV32(
    // Escritura: un solo ciclo, cuando la instrucción termina (ver writeBack).
    wire        rf_wr_en   = writeBack & (rdId != 5'd0);
 
-   // (la instancia femto_regfile_sram está más abajo, tras declarar writeBackData)
+   // (la instancia femto_regfile está más abajo, tras declarar writeBackData)
 
-   // El dato de la SRAM solo es válido en el ciclo posterior al que muestreó
-   // la dirección: se captura justo en ese flanco.
+   // El dato leído es válido en el ciclo posterior al que registró la dirección:
+   // se captura justo en ese flanco.
    always @(posedge clk) begin
      if (reset && state == READ_REGS) begin
        rs1_ram <= rf_rdata1;
@@ -331,8 +329,8 @@ module FemtoRV32(
 
    /* verilator lint_on WIDTH */
 
-   // Banco de registros (macro SRAM 32x32). Puerto de escritura: rd <- writeBackData.
-   femto_regfile_sram regfile (
+   // Banco de registros (flip-flops 32x32). Puerto de escritura: rd <- writeBackData.
+   femto_regfile regfile (
       .clk     (clk),
       .rd_en    (rf_rd_en),
       .rd_addr1 (rf_rd_addr1),
@@ -404,8 +402,8 @@ module FemtoRV32(
    // Máquina de estados
    //
    //   FETCH_INSTR     : pide la instrucción en PC          (mem_rstrb = 1)
-   //   WAIT_INSTR      : espera !mem_rbusy, captura instr (y flags x0); la SRAM
-   //                     muestrea las direcciones de rs1 y rs2 en ese mismo flanco
+   //   WAIT_INSTR      : espera !mem_rbusy, captura instr (y flags x0); el banco
+   //                     registra las direcciones de rs1 y rs2 en ese mismo flanco
    //   READ_REGS       : se capturan rs1 y rs2
    //   EXECUTE         : ejecuta, calcula el nuevo PC, inicia load/store/shift;
    //                     escribe rd si la instrucción termina aquí

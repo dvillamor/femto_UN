@@ -1,3 +1,20 @@
+// Selección de RAMs internas (macros OpenRAM):
+//   FEMTO_STACK      : solo la RAM de pila (0x0003_0000). Es la configuración del tapeout 8x2.
+//   FEMTO_MINI_STACK : mini RAM (0x0002_0000) + RAM de pila. Pruebas y FPGA.
+`ifdef FEMTO_MINI_STACK
+ `ifndef FEMTO_HAS_MINI
+  `define FEMTO_HAS_MINI
+ `endif
+ `ifndef FEMTO_HAS_STACK
+  `define FEMTO_HAS_STACK
+ `endif
+`endif
+`ifdef FEMTO_STACK
+ `ifndef FEMTO_HAS_STACK
+  `define FEMTO_HAS_STACK
+ `endif
+`endif
+
 /* verilator lint_off SYNCASYNCNET */
 module tt_um_femto(
     input  wire [7:0] ui_in,    // Dedicated inputs
@@ -44,8 +61,9 @@ module tt_um_femto(
 /* verilator lint_on UNDRIVEN */
 endmodule
 
-// FEMTO_MINI_STACK: añade la mini RAM (0x0002_0000) y la RAM de pila (0x0003_0000), macros OpenRAM de 128 B.
-// NO se define en el tapeout (4x2: solo caben la macro del banco de registros y la lógica); sí en tests y FPGA.
+// FEMTO_STACK (tapeout 8x2, VERILOG_DEFINES en src/config.json): añade solo la RAM de pila (0x0003_0000).
+// FEMTO_MINI_STACK (tests y FPGA): añade además la mini RAM (0x0002_0000). Ambas son macros OpenRAM.
+// El banco de registros es de flip-flops (femto_regfile.v), ya no es una macro.
 module femto (
    input 	     clk,    // system clock 
    input 	     resetn, // reset button
@@ -116,15 +134,17 @@ module femto (
    wire [31:0] uart_dout;
    wire [31:0] dpram_dout;
 
-`ifdef FEMTO_MINI_STACK
-   // Mini RAM (0x0002_0000, 128 B: variables .data/.bss) y RAM de pila (0x0003_0000, 128 B).
+   // Mini RAM (0x0002_0000, solo FEMTO_MINI_STACK) y RAM de pila (0x0003_0000, 128 B).
    // Macros OpenRAM de 0 estados de espera: no aportan rbusy/wbusy.
+`ifdef FEMTO_HAS_MINI
    wire [31:0] mini_dout;
-   wire [31:0] stack_dout;
    femto_miniram miniram (
       .clk(clk), .rd(cs[1] & rd), .wmask(cs[1] ? mem_wmask : 4'b0000),
       .word_addr(mem_address[6:2]), .wdata(mem_wdata), .rdata(mini_dout)
    );
+`endif
+`ifdef FEMTO_HAS_STACK
+   wire [31:0] stack_dout;
    femto_stackram stackram (
       .clk(clk), .rd(cs[2] & rd), .wmask(cs[2] ? mem_wmask : 4'b0000),
       .word_addr(mem_address[6:2]), .wdata(mem_wdata), .rdata(stack_dout)
@@ -160,9 +180,11 @@ module femto (
 //        16'h0041: cs= 7'b0010000;	//gpio
 //        16'h0042: cs= 7'b0001000;	//mult
 //        16'h0044: cs= 7'b0000010;	//bin_to_bcd (slot libre: ahora mini RAM, ver abajo)
-`ifdef FEMTO_MINI_STACK
         // Mini RAM y pila: 128 B cada una; fuera de esos 128 B no se selecciona nada (lee 0)
+`ifdef FEMTO_HAS_MINI
         16'h0002: cs= (mem_address[15:7] == 9'd0) ? 7'b0000010 : 7'b0000000;  //mini RAM
+`endif
+`ifdef FEMTO_HAS_STACK
         16'h0003: cs= (mem_address[15:7] == 9'd0) ? 7'b0000100 : 7'b0000000;  //RAM de pila
 `endif
         16'h0001: cs= 7'b1000000;   //dpRAM
@@ -177,8 +199,10 @@ module femto (
         7'b0100000: mem_rdata = uart_dout;
 //        7'b0010000: mem_rdata = gpio_dout;
 //        7'b0001000: mem_rdata = mult_dout;
-`ifdef FEMTO_MINI_STACK
+`ifdef FEMTO_HAS_STACK
         7'b0000100: mem_rdata = stack_dout;
+`endif
+`ifdef FEMTO_HAS_MINI
         7'b0000010: mem_rdata = mini_dout;
 `endif
         7'b0000001: mem_rdata = RAM_rdata;
