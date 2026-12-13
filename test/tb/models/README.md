@@ -11,7 +11,6 @@ Cada archivo conserva (o declara) su licencia en su propia cabecera.
 | `test/fpga/fpga_models.v` → `spiram_model` | SPI RAM `0x03`/`0x02`, dirección de 24 bits, un bit por línea | **Este mismo repositorio** (femto_UN) | **Apache-2.0** (`LICENSE` en la raíz) | Se usa **sin modificar**. |
 | `tb/spi_bus_mon.v` | Observador pasivo del bus SPI (registra transacciones, fases `io_oe`, invariantes) | Código propio de femto_UN | Apache-2.0 | – |
 | `tb/soc_bench.vh`, `rng.vh`, `rvasm.vh`, `rviss.vh`, `fw.vh`, `femto_TB_multidrop.v`, `fst_dump.v` | Banco del SoC para cocotb, mini-ensamblador RV32I, ISS de referencia, firmware de prueba, volcado `.fst` | Código propio de femto_UN (portado de los antiguos `rvlib.py`, `soc.py`, `fw.py`, `spimodels.py`) | Apache-2.0 | – |
-| `macros/sky130_sram_32x32_1rw1r.v` | Modelo de la macro SRAM del banco de registros | Este repositorio (OpenRAM) | según su cabecera | Sin modificar. |
 
 ## Verificación de la licencia (ISC)
 

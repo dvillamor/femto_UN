@@ -5,7 +5,10 @@
 word_size      = 32
 num_words      = 32
 write_size     = 8        # escritura por byte -> wmask0[3:0]
-words_per_row  = 2
+# words_per_row = 2 (mas ancha y mas baja) NO se puede generar con este OpenRAM: el supply_router
+# falla ("Couldn't route from (vdd layer=m3 ..."); con 4 falla el decodificador jerarquico.
+# Con 1 genera 310.68 x 160.5 um (cabe en el 8x2: 1292 x 225.76 um).
+words_per_row  = 1
 num_rw_ports   = 1
 num_r_ports    = 0
 num_w_ports    = 0

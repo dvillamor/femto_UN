@@ -44,8 +44,9 @@ module tt_um_femto(
 /* verilator lint_on UNDRIVEN */
 endmodule
 
-// FEMTO_MINI_STACK: añade la mini RAM (0x0002_0000) y la RAM de pila (0x0003_0000), macros OpenRAM de 128 B.
-// NO se define en el tapeout (4x2: solo caben la macro del banco de registros y la lógica); sí en tests y FPGA.
+// FEMTO_MINI_STACK: añade la mini RAM (0x0002_0000) y la RAM de pila (0x0003_0000), macros OpenRAM.
+// Se define en el tapeout 8x2 (VERILOG_DEFINES en src/config.json), en los tests y en la FPGA.
+// El banco de registros es de flip-flops (femto_regfile.v), ya no es una macro.
 module femto (
    input 	     clk,    // system clock 
    input 	     resetn, // reset button

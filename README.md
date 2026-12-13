@@ -32,7 +32,7 @@ make -C test/firmware             # chip real: pila en la SPI RAM
 make -C test/firmware RAMS=4      # con mini RAM y RAM de pila (FPGA)
 
 # Macros SRAM de OpenRAM (podman + submódulo openram)
-make ram-setup && make ram        # ramreg, ramstack y miniram (o solo alguna: make ram miniram)
+make ram-setup && make ram        # ramstack y miniram (o solo una: make ram miniram)
 ```
 
 Más detalle: [Herramientas](https://dvillamor0.github.io/femto_UN/tools/) · [Simulación y firmware](https://dvillamor0.github.io/femto_UN/user/simulacion/) · [Prueba en hardware](https://dvillamor0.github.io/femto_UN/user/hardware/)
@@ -166,7 +166,7 @@ El RTL de `src/` usa 115 200 baudios (217 ciclos por bit a 25 MHz). El `tt_um_fe
 | Ruta | Contenido |
 |---|---|
 | `src/` | RTL del diseño |
-| `src/` (RAMs) | `femto_regfile_sram.v` (banco de registros), `femto_miniram.v` y `femto_stackram.v` (opcionales, `FEMTO_MINI_STACK`) |
+| `src/` (RAMs) | `femto_regfile.v` (banco de registros en flip-flops), `femto_miniram.v` y `femto_stackram.v` (macros OpenRAM, `FEMTO_MINI_STACK`) |
 | `open_ram/` | Configuraciones de OpenRAM y macros generadas (`.v`, `.lef`, `.gds`, `.lib`) en `open_ram/macros/` |
 | `test/` | Suite cocotb + banco Verilog (`test/tb/`), niveles `unit`, `integration`, `functional`, `e2e`, `acceptance`, y firmware de ejemplo |
 | `config/` | Envoltorio, pines, arranque de la flash y modelos de celdas para la FPGA Colorlight i9 |
@@ -177,7 +177,7 @@ Diseño: [Bus SPI multidrop](https://dvillamor0.github.io/femto_UN/development/s
 
 ## Estado
 
-En la FPGA el firmware vive en la flash en `0x400000` (ver sección anterior). La RAM SPI no admite accesos de byte ni media palabra. El banco de registros es una macro OpenRAM `sky130_sram_32x32_1rw1r` (en el *tapeout*); la mini RAM y la RAM de pila solo existen en pruebas y FPGA.
+En la FPGA el firmware vive en la flash en `0x400000` (ver sección anterior). La RAM SPI no admite accesos de byte ni media palabra. El banco de registros es de flip-flops (`src/femto_regfile.v`); la mini RAM y la RAM de pila son macros OpenRAM y van en el *tapeout* 8x2 (`FEMTO_MINI_STACK` en `VERILOG_DEFINES` de `src/config.json`), en las pruebas y en la FPGA.
 
 **Suite de pruebas:** en la última ejecución completa pasaron 157 de 164. Los 7 fallos conocidos son el defecto DEF-S3 (6 pruebas) y `REQ-05a`, que mide la UART con un reloj de 24 MHz. Detalles en [Limitaciones conocidas](https://dvillamor0.github.io/femto_UN/development/limitaciones/) y [Verificación](https://dvillamor0.github.io/femto_UN/development/verificacion/).
 

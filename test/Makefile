@@ -15,7 +15,7 @@ GTKWAVE  ?= gtkwave
 export PATH := $(HOME)/opt/iverilog-12/bin:$(PATH)
 export PYTHONPATH := $(CURDIR):$(CURDIR)/unit:$(CURDIR)/integration:$(CURDIR)/functional:$(CURDIR)/e2e:$(CURDIR)/acceptance:$(CURDIR)/tools
 MACROS   = $(abspath $(SRC)/../open_ram/macros)
-RF_SRC   = $(SRC)/femto_regfile_sram.v $(MACROS)/sky130_sram_32x32_1rw1r.v
+RF_SRC   = $(SRC)/femto_regfile.v
 MINI_SRC = $(SRC)/femto_miniram.v $(SRC)/femto_stackram.v $(MACROS)/sky130_sram_miniram_32x32.v $(MACROS)/sky130_sram_stack_32x32.v
 SOC_SRC  = $(SRC)/femto.v $(SRC)/femtorv32_quark.v $(RF_SRC) $(MINI_SRC) $(SRC)/perip_uart.v $(SRC)/uart.v $(SRC)/MappedSPIMultidrop.v
 # modelos Verilog del entorno (flash QSPI PicoSoC, SPI RAM, monitor UART PicoSoC, observador del bus)
@@ -39,7 +39,7 @@ all: unit integration functional e2e acceptance report
 unit: unit-quark unit-regfile unit-multidrop unit-uart unit-ram
 integration: integration-soc integration-isa
 unit-quark:      ; $(call RUN,unit_quark,femto_TB,test_unit_quark,$(SRC)/femtorv32_quark.v $(RF_SRC) $(CURDIR)/unit/tb_unit_quark.v,$(INC),unit/test_unit_quark.py)
-unit-regfile:    ; $(call RUN,unit_regfile,femto_regfile_sram,test_unit_regfile,$(RF_SRC) $(DUMP),-DTOP=femto_regfile_sram -s fst_dump,unit/test_unit_regfile.py)
+unit-regfile:    ; $(call RUN,unit_regfile,femto_regfile,test_unit_regfile,$(RF_SRC) $(DUMP),-DTOP=femto_regfile -s fst_dump,unit/test_unit_regfile.py)
 unit-multidrop:  ; $(call RUN,unit_multidrop,femto_TB,test_unit_multidrop,$(SRC)/MappedSPIMultidrop.v $(MODELS) $(CURDIR)/tb/femto_TB_multidrop.v,,unit/test_unit_multidrop.py)
 unit-uart:       ; $(call RUN,unit_uart,peripheral_uart,test_unit_uart,$(SRC)/perip_uart.v $(SRC)/uart.v $(DUMP),-DTOP=peripheral_uart -s fst_dump,unit/test_unit_uart.py)
 unit-ram:        ; $(call RUN,unit_ram,tb_ram,test_unit_ram,$(MINI_SRC) $(CURDIR)/unit/tb_ram.v $(DUMP),-DTOP=tb_ram -s fst_dump,unit/test_unit_ram.py)

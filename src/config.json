@@ -37,24 +37,26 @@
   "RIGHT_MARGIN_MULT": 6,
   "//": "Absolute die size",
   "FP_SIZING": "absolute",
-  "//": "Halo de la macro SRAM (368.41 x 203.36 um). Con el default (10 um) el halo vertical cubre toda la altura del core (220 um): cut_rows borra todas las filas a la izquierda de la macro, GPL solo ve x>=393.76 (286 um) y falla con GPL-0120. Con halo vertical 0 quedan filas libres arriba/abajo de la macro y el core vuelve a ser de ancho completo.",
-  "FP_MACRO_HORIZONTAL_HALO": 5,
-  "FP_MACRO_VERTICAL_HALO": 0,
   "GRT_ALLOW_CONGESTION": 1,
   "FP_IO_HLENGTH": 2,
   "FP_IO_VLENGTH": 2,
   "FP_PDN_VPITCH": 38.87,
-  "//": "OpenRAM hard macro: banco de registros del nucleo (32x32, 1RW1R). Instancia: femto0.CPU.regfile.u_sram",
+  "//": "Mini RAM y RAM de pila (OpenRAM, 1RW): dentro del tapeout 8x2 (FEMTO_MINI_STACK). Instancias: femto0.miniram.u_sram y femto0.stackram.u_sram. El banco de registros es de flip-flops (no hay macro). Los location son en um y dependen del SIZE del .lef: tras regenerar con `make ram` (words_per_row = 2) revisar que no se solapen.",
+  "VERILOG_DEFINES": [
+    "FEMTO_MINI_STACK"
+  ],
+  "FP_MACRO_HORIZONTAL_HALO": 5,
+  "FP_MACRO_VERTICAL_HALO": 0,
   "MACROS": {
-    "sky130_sram_32x32_1rw1r": {
+    "sky130_sram_miniram_32x32": {
       "gds": [
-        "dir::../open_ram/macros/sky130_sram_32x32_1rw1r.gds"
+        "dir::../open_ram/macros/sky130_sram_miniram_32x32.gds"
       ],
       "lef": [
-        "dir::../open_ram/macros/sky130_sram_32x32_1rw1r.lef"
+        "dir::../open_ram/macros/sky130_sram_miniram_32x32.lef"
       ],
       "instances": {
-        "femto0.CPU.regfile.u_sram": {
+        "femto0.miniram.u_sram": {
           "location": [
             15,
             11
@@ -63,21 +65,45 @@
         }
       },
       "nl": [
-        "dir::../open_ram/macros/sky130_sram_32x32_1rw1r.v"
+        "dir::../open_ram/macros/sky130_sram_miniram_32x32.v"
+      ]
+    },
+    "sky130_sram_stack_32x32": {
+      "gds": [
+        "dir::../open_ram/macros/sky130_sram_stack_32x32.gds"
+      ],
+      "lef": [
+        "dir::../open_ram/macros/sky130_sram_stack_32x32.lef"
+      ],
+      "instances": {
+        "femto0.stackram.u_sram": {
+          "location": [
+            340,
+            11
+          ],
+          "orientation": "N"
+        }
+      },
+      "nl": [
+        "dir::../open_ram/macros/sky130_sram_stack_32x32.v"
       ]
     }
   },
   "EXTRA_LEFS": [
-    "dir::../open_ram/macros/sky130_sram_32x32_1rw1r.lef"
+    "dir::../open_ram/macros/sky130_sram_miniram_32x32.lef",
+    "dir::../open_ram/macros/sky130_sram_stack_32x32.lef"
   ],
   "EXTRA_GDS_FILES": [
-    "dir::../open_ram/macros/sky130_sram_32x32_1rw1r.gds"
+    "dir::../open_ram/macros/sky130_sram_miniram_32x32.gds",
+    "dir::../open_ram/macros/sky130_sram_stack_32x32.gds"
   ],
   "EXTRA_LIBS": [
-    "dir::../open_ram/macros/sky130_sram_32x32_1rw1r_TT_1p8V_25C.lib"
+    "dir::../open_ram/macros/sky130_sram_miniram_32x32_TT_1p8V_25C.lib",
+    "dir::../open_ram/macros/sky130_sram_stack_32x32_TT_1p8V_25C.lib"
   ],
   "PDN_MACRO_CONNECTIONS": [
-    "femto0.CPU.regfile.u_sram vccd1 vssd1 vccd1 vssd1"
+    "femto0.miniram.u_sram vccd1 vssd1 vccd1 vssd1",
+    "femto0.stackram.u_sram vccd1 vssd1 vccd1 vssd1"
   ],
   "//": "Clock",
   "RUN_CTS": 1,

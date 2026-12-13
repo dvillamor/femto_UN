@@ -14,7 +14,7 @@ module sky130_sram_miniram_32x32 (
     input  wire        web0,         // activo en bajo
     input  wire [3:0]  wmask0,       // máscara por byte, activa en alto
     input  wire        spare_wen0,   // escritura de la columna de reserva
-    input  wire [4:0]  addr0,
+    input  wire [3:0]  addr0,        // 16 palabras (num_words = 16)
     input  wire [32:0] din0,
     output wire [32:0] dout0
 );
