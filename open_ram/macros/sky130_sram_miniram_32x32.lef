@@ -561,13 +561,13 @@ MACRO sky130_sram_miniram_32x32
       SHAPE ABUTMENT ; 
       PORT
          LAYER met4 ;
-         RECT  0.0 0.0 1.74 154.65 ;
-         LAYER met4 ;
          RECT  307.86 0.0 309.6 154.65 ;
-         LAYER met3 ;
-         RECT  0.0 0.0 309.6 1.74 ;
+         LAYER met4 ;
+         RECT  0.0 0.0 1.74 154.65 ;
          LAYER met3 ;
          RECT  0.0 152.91 309.6 154.65 ;
+         LAYER met3 ;
+         RECT  0.0 0.0 309.6 1.74 ;
       END
    END vccd1
    PIN vssd1
@@ -575,14 +575,14 @@ MACRO sky130_sram_miniram_32x32
       USE GROUND ; 
       SHAPE ABUTMENT ; 
       PORT
-         LAYER met3 ;
-         RECT  3.48 3.48 306.12 5.22 ;
-         LAYER met3 ;
-         RECT  3.48 149.43 306.12 151.17 ;
          LAYER met4 ;
          RECT  3.48 3.48 5.22 151.17 ;
          LAYER met4 ;
          RECT  304.38 3.48 306.12 151.17 ;
+         LAYER met3 ;
+         RECT  3.48 3.48 306.12 5.22 ;
+         LAYER met3 ;
+         RECT  3.48 149.43 306.12 151.17 ;
       END
    END vssd1
    OBS
@@ -593,8 +593,8 @@ MACRO sky130_sram_miniram_32x32
    LAYER  met3 ;
       RECT  0.98 23.45 308.98 25.03 ;
       RECT  0.62 25.03 0.98 31.95 ;
-      RECT  0.62 2.34 0.98 23.45 ;
       RECT  0.62 33.53 0.98 152.31 ;
+      RECT  0.62 2.34 0.98 23.45 ;
       RECT  0.98 2.34 2.88 2.88 ;
       RECT  0.98 2.88 2.88 5.82 ;
       RECT  0.98 5.82 2.88 23.45 ;
@@ -666,9 +666,9 @@ MACRO sky130_sram_miniram_32x32
       RECT  197.24 0.62 198.14 0.98 ;
       RECT  202.24 0.62 203.98 0.98 ;
       RECT  207.24 0.62 209.82 0.98 ;
+      RECT  293.16 0.62 307.26 0.98 ;
       RECT  2.34 153.67 62.28 154.03 ;
       RECT  2.34 0.62 30.5 0.98 ;
-      RECT  293.16 0.62 307.26 0.98 ;
       RECT  2.34 0.98 2.88 2.88 ;
       RECT  2.34 2.88 2.88 151.77 ;
       RECT  2.34 151.77 2.88 153.67 ;

@@ -8,7 +8,7 @@
   "//": "Here are some of the variables you may want to change:",
   "//": "PL_TARGET_DENSITY_PCT - You can increase this if Global Placement fails with error GPL-0302.",
   "//": "Users have reported that values up to 80 worked well for them.",
-  "PL_TARGET_DENSITY_PCT": 70,
+  "PL_TARGET_DENSITY_PCT": 60,
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
   "CLOCK_PERIOD": 25,
@@ -41,33 +41,18 @@
   "FP_IO_HLENGTH": 2,
   "FP_IO_VLENGTH": 2,
   "FP_PDN_VPITCH": 38.87,
-  "//": "Mini RAM y RAM de pila (OpenRAM, 1RW): dentro del tapeout 8x2 (FEMTO_MINI_STACK). Instancias: femto0.miniram.u_sram y femto0.stackram.u_sram. El banco de registros es de flip-flops (no hay macro). Los location son en um y dependen del SIZE del .lef: tras regenerar con `make ram` (words_per_row = 2) revisar que no se solapen.",
+  "//": "El LEF y el GDS de la macro ya entran por MACROS: repetirlos en EXTRA_LEFS / EXTRA_GDS_FILES hace que KLayout falle con Duplicate MACRO name. Tapeout 8x2: solo la RAM de pila (OpenRAM 1RW, 32x32, 310.68 x 160.5 um, words_per_row = 1) y el banco de registros en flip-flops (sin macro). La mini RAM solo existe en pruebas y FPGA (FEMTO_MINI_STACK). Instancia: femto0.stackram.u_sram. Los 72 pines de datos de la macro estan en su borde inferior (met4): se sube a y=43.52 (16 filas de 2.72 um) para dejar un canal de ~43 um bajo ella y no un pasillo de 11 um contra el borde del die.",
   "VERILOG_DEFINES": [
-    "FEMTO_MINI_STACK"
+    "FEMTO_STACK"
   ],
+  "//": "Macro en x=7.76 = borde izquierdo del nucleo (2.76) + halo horizontal (5): no queda tira de filas a la izquierda de la macro. Con x=15 quedaba una tira de ~7 um sin carriles de alimentacion (30 carriles VPWR/VGND aislados con rellenos), que rompia el LVS.",
+  "//": "Los 661891 errores de Magic DRC caen todos dentro de la macro OpenRAM (0 fuera de ella): son reglas de las bitcells SRAM que el DRC estandar de Magic no entiende. Se deja el reporte pero no se aborta el flujo.",
+  "ERROR_ON_MAGIC_DRC": false,
+  "//": "Magic lee el GDS de OpenRAM (celdas sky130_fd_bd_sram con capas que su tech no conoce) y lo reporta como error fatal; OpenRAM documenta desactivar este chequeo.",
+  "MAGIC_CAPTURE_ERRORS": false,
   "FP_MACRO_HORIZONTAL_HALO": 5,
   "FP_MACRO_VERTICAL_HALO": 0,
   "MACROS": {
-    "sky130_sram_miniram_32x32": {
-      "gds": [
-        "dir::../open_ram/macros/sky130_sram_miniram_32x32.gds"
-      ],
-      "lef": [
-        "dir::../open_ram/macros/sky130_sram_miniram_32x32.lef"
-      ],
-      "instances": {
-        "femto0.miniram.u_sram": {
-          "location": [
-            15,
-            11
-          ],
-          "orientation": "N"
-        }
-      },
-      "nl": [
-        "dir::../open_ram/macros/sky130_sram_miniram_32x32.v"
-      ]
-    },
     "sky130_sram_stack_32x32": {
       "gds": [
         "dir::../open_ram/macros/sky130_sram_stack_32x32.gds"
@@ -78,8 +63,8 @@
       "instances": {
         "femto0.stackram.u_sram": {
           "location": [
-            340,
-            11
+            7.76,
+            43.52
           ],
           "orientation": "N"
         }
@@ -89,26 +74,17 @@
       ]
     }
   },
-  "EXTRA_LEFS": [
-    "dir::../open_ram/macros/sky130_sram_miniram_32x32.lef",
-    "dir::../open_ram/macros/sky130_sram_stack_32x32.lef"
-  ],
-  "EXTRA_GDS_FILES": [
-    "dir::../open_ram/macros/sky130_sram_miniram_32x32.gds",
-    "dir::../open_ram/macros/sky130_sram_stack_32x32.gds"
-  ],
   "EXTRA_LIBS": [
-    "dir::../open_ram/macros/sky130_sram_miniram_32x32_TT_1p8V_25C.lib",
     "dir::../open_ram/macros/sky130_sram_stack_32x32_TT_1p8V_25C.lib"
   ],
   "PDN_MACRO_CONNECTIONS": [
-    "femto0.miniram.u_sram vccd1 vssd1 vccd1 vssd1",
-    "femto0.stackram.u_sram vccd1 vssd1 vccd1 vssd1"
+    "femto0.stackram.u_sram VPWR VGND vccd1 vssd1"
   ],
   "//": "Clock",
   "RUN_CTS": 1,
+  "//": "FP_PDN_MULTILAYER=1: la malla de la macro (met4-met5) necesita straps en met5 para conectar los pines vccd1/vssd1 de la RAM; con 0 OpenROAD falla con PDN-0232/PDN-0233 una vez que la macro se conecta a VPWR/VGND.",
   "//": "Don't generate power rings",
-  "FP_PDN_MULTILAYER": 0,
+  "FP_PDN_MULTILAYER": 1,
   "//": "MAGIC_DEF_LABELS may cause issues with LVS",
   "MAGIC_DEF_LABELS": 0,
   "//": "Only export pin area in LEF (without any connected nets)",
