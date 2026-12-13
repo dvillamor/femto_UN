@@ -42,8 +42,9 @@
   "FP_IO_VLENGTH": 2,
   "FP_PDN_VPITCH": 38.87,
   "//": "El LEF y el GDS de la macro ya entran por MACROS: repetirlos en EXTRA_LEFS / EXTRA_GDS_FILES hace que KLayout falle con Duplicate MACRO name. Tapeout 8x2: solo la RAM de pila (OpenRAM 1RW, 32x32, 310.68 x 160.5 um, words_per_row = 1) y el banco de registros en flip-flops (sin macro). La mini RAM solo existe en pruebas y FPGA (FEMTO_MINI_STACK). Instancia: femto0.stackram.u_sram. Los 72 pines de datos de la macro estan en su borde inferior (met4): se sube a y=43.52 (16 filas de 2.72 um) para dejar un canal de ~43 um bajo ella y no un pasillo de 11 um contra el borde del die.",
+  "//": "Variante con las dos RAM (FEMTO_MINI_STACK): pila en x=7.76 y mini RAM (309.6 x 154.65 um, 16 palabras) en x=345 (hueco de filas 323.44-340 por donde pasa entera la franja met4 de x=333.34). Ambas a y=59.84 (22 filas de 2.72 um): la malla corta las franjas ~10 um alrededor de cada macro, y a y=43.52 quedaba sobre la pila una tira de 328 x 9.6 um sin franja VPWR (OpenROAD PDN-0178/0179, 2 corridas, con la mini en x=328.44 y en x=345). Con y=59.84 el borde superior de las macros queda a <10 um del borde del nucleo y esa tira desaparece; el pasillo inferior para los pines de datos sube a ~57 um. Respaldo solo con la pila: src/config.stack_only.json (copiarlo sobre config.json).",
   "VERILOG_DEFINES": [
-    "FEMTO_STACK"
+    "FEMTO_MINI_STACK"
   ],
   "//": "Macro en x=7.76 = borde izquierdo del nucleo (2.76) + halo horizontal (5): no queda tira de filas a la izquierda de la macro. Con x=15 quedaba una tira de ~7 um sin carriles de alimentacion (30 carriles VPWR/VGND aislados con rellenos), que rompia el LVS.",
   "//": "Los 661891 errores de Magic DRC caen todos dentro de la macro OpenRAM (0 fuera de ella): son reglas de las bitcells SRAM que el DRC estandar de Magic no entiende. Se deja el reporte pero no se aborta el flujo.",
@@ -53,6 +54,26 @@
   "FP_MACRO_HORIZONTAL_HALO": 5,
   "FP_MACRO_VERTICAL_HALO": 0,
   "MACROS": {
+    "sky130_sram_miniram_32x32": {
+      "gds": [
+        "dir::../open_ram/macros/sky130_sram_miniram_32x32.gds"
+      ],
+      "lef": [
+        "dir::../open_ram/macros/sky130_sram_miniram_32x32.lef"
+      ],
+      "instances": {
+        "femto0.miniram.u_sram": {
+          "location": [
+            345,
+            59.84
+          ],
+          "orientation": "N"
+        }
+      },
+      "nl": [
+        "dir::../open_ram/macros/sky130_sram_miniram_32x32.v"
+      ]
+    },
     "sky130_sram_stack_32x32": {
       "gds": [
         "dir::../open_ram/macros/sky130_sram_stack_32x32.gds"
@@ -64,7 +85,7 @@
         "femto0.stackram.u_sram": {
           "location": [
             7.76,
-            43.52
+            59.84
           ],
           "orientation": "N"
         }
@@ -75,10 +96,12 @@
     }
   },
   "EXTRA_LIBS": [
+    "dir::../open_ram/macros/sky130_sram_miniram_32x32_TT_1p8V_25C.lib",
     "dir::../open_ram/macros/sky130_sram_stack_32x32_TT_1p8V_25C.lib"
   ],
   "PDN_MACRO_CONNECTIONS": [
-    "femto0.stackram.u_sram VPWR VGND vccd1 vssd1"
+    "femto0.stackram.u_sram VPWR VGND vccd1 vssd1",
+    "femto0.miniram.u_sram VPWR VGND vccd1 vssd1"
   ],
   "//": "Clock",
   "RUN_CTS": 1,
